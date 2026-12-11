@@ -241,7 +241,7 @@ const CONFIG = {
                          // 'sale'    = 活動已開始、官網已顯示特價：直接用官網售價，不再打折
   presaleDiscount: 0.30, // 預購期的預估折扣（0.30 = 打七折）
   rate: 23,              // 匯率 A$1 = NT$
-  feeSmall: 0.13,        // 商品金額未滿門檻
+  feeSmall: 0.10,        // 商品金額未滿門檻（12/11 起原價代購：一律 10%）
   feeLarge: 0.10,        // 商品金額滿門檻
   largeFrom: 13000,      // 買手費 10% 門檻（商品台幣金額，不含買手費、運費）
   directMin: 10000,      // 直寄門檻（商品台幣金額）
@@ -407,7 +407,7 @@ function update(){
   $('formula').textContent = r.missing ? `還有 ${r.missing} 件商品沒填${LBL}喔，填好總價就會更新 🤍` : (PRE ? `目前是預購期，用官網原價 × 預估 ${zhe()} 折試算，實際以活動結帳金額為準喔～` : '價格依官網售價試算，實際以結帳金額為準喔～');
   const msgs = [];
   if (r.direct) msgs.push('直寄小提醒：需要先付清商品全款，運費會在寄出當天依物流報價通知你，付款後就幫你寄出 🤍 收件人也要先完成 EZ WAY 實名認證喔！');
-  if (r.goodsNT>0 && r.goodsNT<CONFIG.largeFrom && CONFIG.largeFrom-r.goodsNT<=5000) msgs.push(`商品金額再加 ${nt(CONFIG.largeFrom-r.goodsNT)}，買手費就降到 ${pct(CONFIG.feeLarge)} 喔 🩵`);
+  if (CONFIG.feeSmall!==CONFIG.feeLarge && r.goodsNT>0 && r.goodsNT<CONFIG.largeFrom && CONFIG.largeFrom-r.goodsNT<=5000) msgs.push(`商品金額再加 ${nt(CONFIG.largeFrom-r.goodsNT)}，買手費就降到 ${pct(CONFIG.feeLarge)} 喔 🩵`);
   $('alert').hidden = !msgs.length; $('alert').innerHTML = msgs.map(esc).join('<br>');
   save();
 }
@@ -507,21 +507,21 @@ $('doneClose').onclick = ()=>{ $('doneWrap').hidden=true; state.items=[blank()];
 $('introNote').textContent = `嗨～歡迎來到 zzinau 的 ALO 代購 🩵 貼上 ALO 澳洲官網的商品連結，確認${LBL}、選好尺寸和數量，總價就會自動算出來囉！`;
 $('warnNote').innerHTML = (PRE
   ? `🩵 <b>現在是預購期</b>：貼上連結會自動帶入<b>官網原價</b>，網頁會用<b>預估 ${zhe()} 折</b>幫你試算～沒有帶入的話，請自己填官網上的<b>澳幣原價</b>喔！`
-  : `🩵 <b>活動已開始</b>：貼上連結會自動帶入<b>官網現在的售價</b>（已含特價）～沒有帶入的話，請照官網上<b>現在顯示的價格</b>自己填，不用再自己打折喔！`)
+  : `🩵 貼上連結會自動帶入<b>官網現在的售價</b>（有特價會自動用特價）～沒有帶入的話，請照官網上<b>現在顯示的價格</b>自己填喔！`)
   + `<br>🩵 尺寸請從選單選，我們一律以你在這裡選的為準，送出前麻煩再核對一次 🤍`;
 $('terms').innerHTML = [
-  PRE ? `預估折扣 <b>${zhe()} 折</b>` : `價格 <b>照官網特價</b>`,
+  PRE ? `預估折扣 <b>${zhe()} 折</b>` : `價格 <b>照官網售價</b>`,
   `匯率 <b>${CONFIG.rate}</b>`,
   `買手費 <b>${pct(CONFIG.feeSmall)}</b>`,
-  `滿 ${nt(CONFIG.largeFrom)} <b>${pct(CONFIG.feeLarge)}</b>`
+  ...(CONFIG.feeSmall!==CONFIG.feeLarge ? [`滿 ${nt(CONFIG.largeFrom)} <b>${pct(CONFIG.feeLarge)}</b>`] : [])
 ].map(s=>`<span class="chip">${s}</span>`).join('');
 $('rulesList').innerHTML = [
-  `買手費 ${pct(CONFIG.feeSmall)}；商品金額（不含買手費和運費）滿 ${nt(CONFIG.largeFrom)}，買手費降到 ${pct(CONFIG.feeLarge)} 🩵 小配件也一起算進金額喔！`,
+  CONFIG.feeSmall===CONFIG.feeLarge ? `買手費一律 ${pct(CONFIG.feeSmall)}（以官網售價計算）🩵` : `買手費 ${pct(CONFIG.feeSmall)}；商品金額（不含買手費和運費）滿 ${nt(CONFIG.largeFrom)}，買手費降到 ${pct(CONFIG.feeLarge)} 🩵 小配件也一起算進金額喔！`,
   '我們會先統一集運回台灣，再用 7-11 店到店寄給你 🤍 運費照下面的表固定計算，一開始就看得到。',
   '⏰ 等待時間（都不含品牌官方出貨的工作天）：集運回台約 3–4 週；直寄到府約 1–2 週。集運要等全部商品到齊才會一起寄出，沒辦法個別提早寄，再請多多包涵～',
   `商品金額滿 ${nt(CONFIG.directMin)} 就可以選直寄到府：需要先付清商品全款，運費在寄出當天依物流報價通知，付款後就幫你寄出。收件人要先完成 EZ WAY 實名認證喔！`,
   '貼上連結後，顏色會照連結的商品自動帶入；想要別的顏色，請貼那個顏色的連結。尺寸請從選單選，要跟澳洲官網一模一樣（例如鞋子是 W 尺寸）🩵',
-  (PRE ? `現在是預購期：請填澳洲官網上的「原價」，網頁會自動用預估 ${zhe()} 折幫你試算；活動開始後實際折扣以官網為準，有差額會再告訴你。` : '活動已開始：請填澳洲官網上「現在顯示」的澳幣價格，有特價就直接填特價後的價格，不用自己再打折喔！實際金額以結帳為準，有差額會再告訴你。'),
+  (PRE ? `現在是預購期：請填澳洲官網上的「原價」，網頁會自動用預估 ${zhe()} 折幫你試算；活動開始後實際折扣以官網為準，有差額會再告訴你。` : '請填澳洲官網上「現在顯示」的澳幣價格，有特價就直接填特價後的價格，不用自己再打折喔！實際金額以結帳為準，有差額會再告訴你。'),
   '下單流程：先按「複製明細」保存 → 送出訂單 → 截圖私訊 LINE 官方帳號跟我們核對商品。核對沒問題後，會告訴你總價和轉帳資訊，收到款項就馬上幫你下單 🤎'
 ].map(s=>`<li>${esc(s)}</li>`).join('');
 $('shipTable').innerHTML = `<tr><td>7-11 店到店（每單）</td><td>${nt(CONFIG.storeFee)}</td></tr>` +
